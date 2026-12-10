@@ -8,7 +8,7 @@
   --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-display: "Oswald", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-heading: "Noto Serif SC", "Songti SC", "SimSun", "Oswald", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "AutoGEM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --od-rule: 1px dotted var(--line-strong);
   --od-plate-radius: 14px;
 }
@@ -223,6 +223,60 @@ code, pre, .mono, .option-key, .output-key, .p-id, .p-index, .stage-num,
   .topbar-cta { height: 32px; padding: 0 12px; font-size: 10px; }
 }
 
+/* ---------- language switch ---------- */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lang-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 5px 3px;
+  border-radius: 3px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+}
+.lang-btn:hover { color: var(--ink); }
+html[lang="en"] .lang-btn[data-lang="en"],
+html[lang="zh-CN"] .lang-btn[data-lang="zh"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.lang-btn:focus-visible { outline: 1px solid var(--focus); outline-offset: 3px; }
+.lang-sep { color: var(--line-strong); padding: 0 1px; }
+html[lang="en"] .page-home .stage h3 .en { display: none; }
+@media (max-width: 600px) {
+  .lang-toggle { font-size: 10.5px; }
+}
+@media (max-width: 380px) {
+  .topbar-inner { gap: 8px; }
+  .brand-mark { width: 132px; height: 21px; }
+  .lang-btn { padding: 5px 2px; }
+}
+@media (max-width: 340px) {
+  .brand-mark { width: 112px; height: 18px; }
+  .nav-right { gap: 10px; }
+  .lang-btn { padding: 5px 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-btn { transition: none; }
+}
+
 /* ---------- shared display type ---------- */
 .page-home .hero h1 {
   font-size: clamp(40px, 5.6vw, 72px);
@@ -307,10 +361,13 @@ body::after {
 
 /* ---------- reveal + parallax ---------- */
 @keyframes od-fade-up {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.is-revealed { animation: od-fade-up .55s cubic-bezier(.2, .7, .2, 1) backwards; }
+.is-revealed { animation: od-fade-up .36s cubic-bezier(.2, .7, .2, 1) backwards; }
+/* Content still below the fold waits out of sight; whatever is already on screen is shown without an entrance animation. */
+.is-pending { opacity: 0; }
+.is-revealed.is-shown { animation: none; }
 
 [data-parallax] {
   transform: translate3d(0, var(--py, 0px), 0);
@@ -457,6 +514,11 @@ body::after {
 .hero-graph.is-animated .pipe-label.is-visited { opacity: .9; }
 .hero-graph.is-animated .pipe-label.is-active { opacity: 1; fill: var(--accent-text); }
 .hero-graph.is-animated .pipe-ring { animation: od-pipe-ring 80s linear infinite; }
+/* The pipeline is switched on before the first paint, so its first state must not fade in. */
+.hero-graph.is-booting .pipe-progress,
+.hero-graph.is-booting .pipe-dot,
+.hero-graph.is-booting .pipe-node,
+.hero-graph.is-booting .pipe-label { transition: none; }
 @keyframes od-pipe-ring { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .hero-graph .pipe-progress,
@@ -573,18 +635,18 @@ body::after {
 }
 
 /* stage diagram animations */
-.page-home .stage.is-revealed .stage-visual svg path:not([stroke-dasharray]) {
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual svg path:not([stroke-dasharray]) {
   stroke-dasharray: 600;
   stroke-dashoffset: 600;
   animation:
-    od-draw 1.15s cubic-bezier(.4, 0, .2, 1) forwards,
-    od-line-pulse 3s ease-in-out 1.2s infinite;
+    od-draw .4s cubic-bezier(.4, 0, .2, 1) forwards,
+    od-line-pulse 3s ease-in-out .45s infinite;
 }
-.page-home .stage.is-revealed .stage-visual svg circle,
-.page-home .stage.is-revealed .stage-visual svg rect {
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual svg circle,
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual svg rect {
   transform-box: fill-box;
   transform-origin: center;
-  animation: od-pop .55s cubic-bezier(.2, .7, .2, 1) both;
+  animation: od-pop .3s cubic-bezier(.2, .7, .2, 1) both;
 }
 @keyframes od-draw { to { stroke-dashoffset: 0; } }
 @keyframes od-line-pulse {
@@ -596,17 +658,17 @@ body::after {
   to { opacity: 1; transform: scale(1); }
 }
 
-.page-home .stage.is-revealed .stage-visual--kcat svg path.sv-branch--top {
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--kcat svg path.sv-branch--top {
   animation:
-    od-draw 1.15s cubic-bezier(.4, 0, .2, 1) forwards,
+    od-draw .4s cubic-bezier(.4, 0, .2, 1) forwards,
     od-branch-pulse 3s ease-in-out infinite;
-  animation-delay: 0s, 1.2s;
+  animation-delay: 0s, .45s;
 }
-.page-home .stage.is-revealed .stage-visual--kcat svg path.sv-branch--bottom {
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--kcat svg path.sv-branch--bottom {
   animation:
-    od-draw 1.15s cubic-bezier(.4, 0, .2, 1) forwards,
+    od-draw .4s cubic-bezier(.4, 0, .2, 1) forwards,
     od-branch-pulse 3s ease-in-out infinite;
-  animation-delay: 0s, 2.7s;
+  animation-delay: 0s, 1.95s;
 }
 @keyframes od-branch-pulse {
   0%, 100% { stroke-width: 1.4; opacity: .45; filter: none; }
@@ -623,11 +685,11 @@ body::after {
   88%, 100% { transform: translateX(144px); opacity: 0; }
 }
 
-.page-home .stage.is-revealed .stage-visual--drafts .sv-box-1 {
-  animation: od-pop .55s cubic-bezier(.2, .7, .2, 1) both .18s;
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--drafts .sv-box-1 {
+  animation: od-pop .3s cubic-bezier(.2, .7, .2, 1) both .08s;
 }
-.page-home .stage.is-revealed .stage-visual--drafts .sv-box-2 {
-  animation: od-pop .55s cubic-bezier(.2, .7, .2, 1) both .3s;
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--drafts .sv-box-2 {
+  animation: od-pop .3s cubic-bezier(.2, .7, .2, 1) both .16s;
 }
 
 .page-home .stage.is-revealed .stage-visual .sv-pulse {
@@ -663,15 +725,34 @@ body::after {
   75% { transform: rotate(-5deg); }
 }
 
-.page-home .stage.is-revealed .stage-visual--report .sv-bar {
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--report .sv-bar {
   transform-box: fill-box;
   transform-origin: bottom;
   animation:
-    od-bar .8s cubic-bezier(.2, .7, .2, 1) both,
+    od-bar .4s cubic-bezier(.2, .7, .2, 1) both,
     od-bar-cycle 4s ease-in-out 1.2s infinite;
 }
-.page-home .stage.is-revealed .stage-visual--report .sv-bar-2 { animation-delay: .12s, 1.55s; }
-.page-home .stage.is-revealed .stage-visual--report .sv-bar-3 { animation-delay: .24s, 1.9s; }
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--report .sv-bar-2 { animation-delay: .06s, 1.55s; }
+.page-home .stage.is-revealed:not(.is-shown) .stage-visual--report .sv-bar-3 { animation-delay: .12s, 1.9s; }
+
+/* Illustrations already on screen appear at once; only their idle motion runs. */
+.page-home .stage.is-shown .stage-visual svg path:not([stroke-dasharray]):not(.sv-write):not(.sv-branch) {
+  animation: od-line-pulse 3s ease-in-out infinite;
+}
+.page-home .stage.is-shown .stage-visual--kcat svg path.sv-branch--top {
+  animation: od-branch-pulse 3s ease-in-out infinite;
+}
+.page-home .stage.is-shown .stage-visual--kcat svg path.sv-branch--bottom {
+  animation: od-branch-pulse 3s ease-in-out infinite;
+  animation-delay: 1.5s;
+}
+.page-home .stage.is-shown .stage-visual--report .sv-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: od-bar-cycle 4s ease-in-out infinite;
+}
+.page-home .stage.is-shown .stage-visual--report .sv-bar-2 { animation-delay: 1.55s; }
+.page-home .stage.is-shown .stage-visual--report .sv-bar-3 { animation-delay: 1.9s; }
 @keyframes od-bar {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
@@ -700,18 +781,22 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-home .stage.is-revealed .stage-visual svg path:not([stroke-dasharray]) {
+  .page-home .stage.is-revealed:not(.is-shown) .stage-visual svg path:not([stroke-dasharray]),
+  .page-home .stage.is-shown .stage-visual svg path:not([stroke-dasharray]):not(.sv-write):not(.sv-branch),
+  .page-home .stage.is-shown .stage-visual--kcat svg path.sv-branch--top,
+  .page-home .stage.is-shown .stage-visual--kcat svg path.sv-branch--bottom {
     stroke-dasharray: none;
     stroke-dashoffset: 0;
     animation: none;
   }
-  .page-home .stage.is-revealed .stage-visual svg circle,
-  .page-home .stage.is-revealed .stage-visual svg rect,
+  .page-home .stage.is-revealed:not(.is-shown) .stage-visual svg circle,
+  .page-home .stage.is-revealed:not(.is-shown) .stage-visual svg rect,
   .page-home .stage.is-revealed .stage-visual .sv-beam,
   .page-home .stage.is-revealed .stage-visual .sv-spin,
   .page-home .stage.is-revealed .stage-visual .sv-pulse,
   .page-home .stage.is-revealed .stage-visual .sv-dash-flow,
-  .page-home .stage.is-revealed .stage-visual .sv-bar {
+  .page-home .stage.is-revealed .stage-visual .sv-bar,
+  .page-home .stage.is-shown .stage-visual--report .sv-bar {
     animation: none;
     transform: none;
   }
@@ -1290,6 +1375,7 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .is-revealed { animation: none !important; }
+  .is-pending { opacity: 1; }
   .btn::after, .topbar-cta::after, .btn-contrast::after, .btn-ghost::after {
     animation: none !important;
     transition: none !important;
@@ -1314,4 +1400,5 @@ body::after {
 @media print {
   body::after { display: none !important; }
   .is-revealed { animation: none !important; }
+  .is-pending { opacity: 1 !important; }
 }
