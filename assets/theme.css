@@ -612,7 +612,6 @@ body::after {
 }
 .page-home .stage-visual svg { width: 100%; height: 100%; }
 
-.page-home .stage--report { background: transparent; }
 .page-home .stage-visual--report { position: relative; }
 .page-home .stage-visual--report::before {
   content: "";
